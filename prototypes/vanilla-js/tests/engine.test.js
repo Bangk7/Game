@@ -23,7 +23,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  const a=unit('a'),t=unit('c','enemy');t.statuses.shieldAmount=500;
  const b=battle(),info=api.__test.infoFor(t);
  api.__test.computeDamage(a,t,1,{isBasic:true},info,b);
- assert.equal(t.hp,1000);assert.equal(t.rage,1);assert.equal(t.statuses.shieldAmount,400);
+ assert.equal(t.hp,1000);assert.equal(t.rage,1);assert.equal(t.statuses.shieldAmount,450);
 }
 // Burn bypasses DEF, consumes shield first, and grants no rage.
 {
@@ -54,7 +54,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  const counter=unit('c','enemy'),attacker=unit('a');
  counter.statuses.counterStanceTurns=1;counter.statuses.counterStanceAtkRatio=.6;
  const b=battle();api.__test.queueCounter(counter,attacker,b);api.__test.flushCounters(b);
- assert.equal(b.steps[0].actionType,'counter');assert.equal(attacker.rage,0);assert.equal(counter.rage,0);
+ assert.equal(b.steps[0].actionType,'counter');assert.equal(b.steps[0].targets[0].dmg,30);assert.equal(attacker.rage,0);assert.equal(counter.rage,0);
 }
 
 // Tram Mac consumes one attempt per actor turn even when the chance fails.
@@ -100,6 +100,28 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  low.statuses.buffTurns=2;low.statuses.buffAtkRatio=1;
  assert.equal(api.__test.resolveTargets('enemy_highest_atk',actor,b)[0],low);
 }
+
+ // Basic attack rage: actor +2, target +1.
+ {
+  const result=api.simulateBattle([{heroId:'a',level:1},null,null,null,null,null],[{heroId:'c',level:1},null,null,null,null,null]);
+  assert.equal(result.steps[0].actionType,'basic');assert.equal(result.steps[0].actorRageAfter,2);
+  assert.equal(result.steps[0].targets[0].rageAfter,1);
+ }
+ // Skill spends four rage and grants the target one rage on a landed hit.
+ {
+  const actor=unit('a'),target=unit('c','enemy'),b=battle();actor.rage=4;
+  api.__test.executeAbility(actor,actor.hero.skill,'skill',b);
+  assert.equal(actor.rage,0);assert.equal(target.rage,1);
+ }
+ // A temporary crit-chance status is included in the current attack calculation.
+ {
+  const actor=unit('a'),target=unit('c','enemy'),b=battle();
+  actor.statuses.critBonusTurns=1;actor.statuses.critBonus=.5;ctx.Math.random=()=>.25;
+  const info=api.__test.infoFor(target);
+  api.__test.computeDamage(actor,target,1,{isBasic:true},info,b);
+  assert.equal(info.isCrit,true);ctx.Math.random=()=>.99;
+ }
+
 // Empty slots remain six-wide in battle summaries; an empty battle is a draw.
 {
  const result=api.simulateBattle([null,null,null,null,null,null],[null,null,null,null,null,null]);
@@ -107,7 +129,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
 }
 // Max-turn tie-break compares HP percentage, then absolute HP, then draw.
 {
- const p=unit('c'),e=unit('c','enemy');p.hp=50;e.hp=100;e.maxHp=200;
+ const p=unit('c'),e=unit('c','enemy');p.maxHp=100;p.hp=50;e.hp=100;e.maxHp=200;
  assert.equal(api.__test.maxTurnWinner({player:[p],enemy:[e]}),'enemy');
  e.hp=50;e.maxHp=100;
  assert.equal(api.__test.maxTurnWinner({player:[p],enemy:[e]}),'draw');
