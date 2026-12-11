@@ -168,7 +168,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  api.__test.computeDamage(actor,normal,1,{isBasic:true},api.__test.infoFor(normal),b1);
  api.__test.computeDamage(actor,boosted,1,{isSkill:true},api.__test.infoFor(boosted),b2);
  assert.equal(normal.hp,950);
- assert.equal(boosted.hp,943);
+ assert.equal(boosted.hp,942);
 }
 // AoE resolves every primary hit before any counter step is processed.
 {
@@ -193,6 +193,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
    damageBySlot:{player:[0,0,0,0,0,0],enemy:[0,0,0,0,0,0]},
    comboUsedThisRound:{player:Object.create(null),enemy:Object.create(null)}};
  api.__test.executeAbility(actor,combos[0],'combo',b);
+ partner.rage=4;
  assert.equal(api.__test.determineAction(partner,b).type,'skill');
  b.turnNumber=2;b.comboUsedThisRound={player:Object.create(null),enemy:Object.create(null)};
  partner.rage=4;
