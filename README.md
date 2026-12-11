@@ -6,8 +6,10 @@ Planning
 ## Current Game Direction
 - 2D chibi hero-battler / hero-collection game.
 - Portrait / vertical screen orientation.
+- Turn-based combat.
 - Broad genre inspiration: *Danh Tướng 3Q*.
-- Battle format, platform, progression, and detailed systems remain TBD.
+- Platform, progression, and long-term team/progression rules remain TBD.
+- MVP combat decisions are recorded in [COMBAT_SPEC.md](COMBAT_SPEC.md).
 - See [GAME_DESIGN.md](GAME_DESIGN.md) for approved direction and open questions.
 
 ## Development Team
