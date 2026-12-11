@@ -109,7 +109,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  }
  // Skill spends four rage and grants the target one rage on a landed hit.
  {
-  const actor=unit('a'),target=unit('c','enemy'),b=battle();actor.rage=4;
+  const actor=unit('a'),target=unit('c','enemy'),b=battle();actor.rage=4;b.player=[actor];b.enemy=[target];
   api.__test.executeAbility(actor,actor.hero.skill,'skill',b);
   assert.equal(actor.rage,0);assert.equal(target.rage,1);
  }
