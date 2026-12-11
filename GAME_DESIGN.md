@@ -8,7 +8,7 @@
 - **Reference / inspiration:** The broad hero-battler direction of *Danh Tướng 3Q*. This is an inspiration reference, not a request to copy its assets, characters, UI, or proprietary content.
 - **Target audience:** TBD
 - **Core player fantasy / experience:** Build a roster of appealing chibi heroes and use them in battles. Further details TBD.
-- **One-sentence game description:** A portrait-oriented 2D chibi hero-battler focused on heroes and team battles.
+- **One-sentence game description:** A portrait-oriented 2D chibi hero-battler focused on heroes and turn-based team battles.
 
 ## 2. Platforms and Release Scope
 - **Initial platform(s):** TBD
@@ -22,7 +22,8 @@
 - **Main gameplay loop:** TBD
 - **Hero roster / collection:** Central game pillar; acquisition and roster rules TBD.
 - **Team formation:** TBD
-- **Battle format:** TBD (turn-based, real-time, auto-battle, or another format requires owner approval)
+- **Battle format:** Turn-based (confirmed by Owner, 2026-12-12)
+- **Turn structure:** TBD (for example, action selection, turn order, and team sequencing still need design approval)
 - **Player actions:** TBD
 - **Main challenge:** TBD
 - **Progression:** TBD
@@ -42,7 +43,7 @@
 |---|---|---|---|
 | Hero roster / collection | Core pillar | Direction confirmed | Detailed rules TBD |
 | Team formation | TBD | Not decided | |
-| Combat / battle format | TBD | Not decided | |
+| Combat / battle format | Turn-based | Direction confirmed | Turn order and action rules TBD |
 | Hero progression | TBD | Not decided | |
 | Equipment / inventory | TBD | Not decided | |
 | Economy / rewards | TBD | Not decided | |
@@ -81,13 +82,14 @@ Record decisions only after the owner approves them.
 | Date | Decision | Rationale | Approved by |
 |---|---|---|---|
 | 2026-12-12 | 2D chibi hero-battler; portrait / vertical presentation; broad inspiration from *Danh Tướng 3Q* | Owner's initial game direction | Owner |
+| 2026-12-12 | Turn-based combat | Owner selected turn-based battles | Owner |
 
 ## 11. Open Questions
-- What is the battle format: turn-based, real-time, auto-battle, or another approach?
 - How many heroes can a player deploy in one team?
 - How are heroes obtained and upgraded?
 - What setting, factions, and visual theme should the original game use?
 - Which platform should be targeted first?
+- What are the turn order, action selection, and battle resolution rules?
 
 ---
 **Change control:** Proposed design changes must be reviewed by the Game Architect and approved by the Owner before becoming requirements.
