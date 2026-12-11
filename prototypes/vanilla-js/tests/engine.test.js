@@ -56,4 +56,61 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  const b=battle();api.__test.queueCounter(counter,attacker,b);api.__test.flushCounters(b);
  assert.equal(b.steps[0].actionType,'counter');assert.equal(attacker.rage,0);assert.equal(counter.rage,0);
 }
+
+// Tram Mac consumes one attempt per actor turn even when the chance fails.
+{
+ const actor=unit('a','player',0,'tram_mac'),t1=unit('c','enemy',0),t2=unit('c','enemy',1),b=battle();
+ let calls=0;ctx.Math.random=()=>{calls++;return calls===2?0:0.99;};
+ api.__test.computeDamage(actor,t1,1,{isSkill:true},api.__test.infoFor(t1),b);
+ api.__test.computeDamage(actor,t2,1,{isSkill:true},api.__test.infoFor(t2),b);
+ assert.equal(calls,3);assert.equal(t1.statuses.silenceTurns,1);assert.equal(t2.statuses.silenceTurns,0);
+ ctx.Math.random=()=>0.99;
+}
+// Tu Kham grants Du Du rage only once in the same round.
+{
+ const caster=unit('a','player',0,'tu_kham'),ally=unit('b','player',1,'du_du');
+ const b={turnNumber:1,player:[caster,ally],enemy:[]};
+ api.__test.applyTuKham(caster,b);api.__test.applyTuKham(caster,b);
+ assert.equal(ally.rage,1);
+}
+// A combo pair is shared between both partners and locked for the side this round.
+{
+ const a=unit('a'),partner=unit('b','player',1);a.rage=4;
+ const b={player:[a,partner],enemy:[unit('c','enemy')],comboUsedThisRound:{player:Object.create(null),enemy:Object.create(null)}};
+ assert.equal(api.__test.determineAction(a,b).type,'combo');
+ b.comboUsedThisRound.player['a|b']=true;
+ assert.equal(api.__test.determineAction(a,b).type,'skill');
+}
+// Buffs replace; shields stack and keep the longest duration.
+{
+ const source=unit('a'),target=unit('c'),info=api.__test.infoFor(target);
+ api.__test.applyEffect({type:'buff_atk_def',duration:2,atkRatio:.2,defRatio:.1},source,target,info);
+ api.__test.applyEffect({type:'buff_atk_def',duration:1,atkRatio:.5,defRatio:.3},source,target,info);
+ assert.equal(target.statuses.buffAtkRatio,.5);assert.equal(target.statuses.buffTurns,1);
+ api.__test.applyEffect({type:'shield',hpRatio:.1,duration:2},source,target,info);
+ api.__test.applyEffect({type:'shield',hpRatio:.2,duration:5},source,target,info);
+ assert.equal(target.statuses.shieldAmount,300);assert.equal(target.statuses.shieldTurns,5);
+}
+// Top-two targeting uses absolute HP; highest ATK includes buffs.
+{
+ const actor=unit('a'),low=unit('c','enemy',0),high=unit('c','enemy',1);
+ low.hp=400;high.hp=600;
+ const b={player:[actor],enemy:[low,high]};
+ assert.equal(api.__test.resolveTargets('enemy_top2_hp',actor,b)[0],high);
+ low.statuses.buffTurns=2;low.statuses.buffAtkRatio=1;
+ assert.equal(api.__test.resolveTargets('enemy_highest_atk',actor,b)[0],low);
+}
+// Empty slots remain six-wide in battle summaries; an empty battle is a draw.
+{
+ const result=api.simulateBattle([null,null,null,null,null,null],[null,null,null,null,null,null]);
+ assert.equal(result.winner,'draw');assert.equal(result.summary.playerDmgBySlot.length,6);assert.equal(result.summary.enemyDmgBySlot.length,6);
+}
+// Max-turn tie-break compares HP percentage, then absolute HP, then draw.
+{
+ const p=unit('c'),e=unit('c','enemy');p.hp=50;e.hp=100;e.maxHp=200;
+ assert.equal(api.__test.maxTurnWinner({player:[p],enemy:[e]}),'enemy');
+ e.hp=50;e.maxHp=100;
+ assert.equal(api.__test.maxTurnWinner({player:[p],enemy:[e]}),'draw');
+}
+
 console.log('Engine v2.1 prototype tests passed.');
