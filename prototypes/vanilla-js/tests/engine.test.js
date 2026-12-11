@@ -143,6 +143,62 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  assert.equal(actor.statuses.buffTurns,1);
 }
 
+// Truy Kich checks pre-hit HP and applies its bonus on every qualifying hit.
+{
+ const actor=unit('a','player',0,'truy_kich'),target=unit('c','enemy');target.hp=349;
+ const b=battle();
+ const first=api.__test.infoFor(target);
+ api.__test.computeDamage(actor,target,1,{isBasic:true},first,b);
+ assert.equal(first.dmg,65);
+ const second=api.__test.infoFor(target);
+ api.__test.computeDamage(actor,target,1,{isBasic:true},second,b);
+ assert.equal(second.dmg,65);
+}
+// Du Du gets +1 starting rage when an allied Tu Kham is present.
+{
+ const caster=unit('a','player',0,'tu_kham'),ally=unit('b','player',1,'du_du');
+ const b={player:[caster,ally],enemy:[]};
+ api.__test.applyStartStratagems(b);
+ assert.equal(ally.rage,1);
+}
+// Du Du's +15% bonus applies to skill damage, not basic attacks.
+{
+ const actor=unit('a','player',0,'du_du'),normal=unit('c','enemy'),boosted=unit('c','enemy');
+ const b1=battle(),b2=battle();
+ api.__test.computeDamage(actor,normal,1,{isBasic:true},api.__test.infoFor(normal),b1);
+ api.__test.computeDamage(actor,boosted,1,{isSkill:true},api.__test.infoFor(boosted),b2);
+ assert.equal(normal.hp,950);
+ assert.equal(boosted.hp,943);
+}
+// AoE resolves every primary hit before any counter step is processed.
+{
+ const actor=unit('a'),one=unit('b','enemy',0),two=unit('c','enemy',1);
+ one.statuses.counterStanceTurns=1;one.statuses.counterStanceAtkRatio=.6;
+ two.statuses.counterStanceTurns=1;two.statuses.counterStanceAtkRatio=.6;
+ actor.rage=4;
+ const b={turnNumber:1,player:[actor],enemy:[one,two],steps:[],pendingCounters:[],
+   damageBySlot:{player:[0,0,0,0,0,0],enemy:[0,0,0,0,0,0]},
+   comboUsedThisRound:{player:Object.create(null),enemy:Object.create(null)}};
+ api.__test.executeAbility(actor,actor.hero.skill,'skill',b);
+ assert.equal(one.hp,950);assert.equal(two.hp,950);
+ assert.equal(b.steps[0].actionType,'skill');
+ assert.equal(b.steps[1].actionType,'counter');assert.equal(b.steps[2].actionType,'counter');
+ assert.equal(actor.hp,940);
+}
+// A combo used by one partner locks the pair for that side until the next round.
+{
+ const actor=unit('a'),partner=unit('b','player',1),enemy=unit('c','enemy');
+ actor.rage=4;
+ const b={turnNumber:1,player:[actor,partner],enemy:[enemy],steps:[],pendingCounters:[],
+   damageBySlot:{player:[0,0,0,0,0,0],enemy:[0,0,0,0,0,0]},
+   comboUsedThisRound:{player:Object.create(null),enemy:Object.create(null)}};
+ api.__test.executeAbility(actor,combos[0],'combo',b);
+ assert.equal(api.__test.determineAction(partner,b).type,'skill');
+ b.turnNumber=2;b.comboUsedThisRound={player:Object.create(null),enemy:Object.create(null)};
+ partner.rage=4;
+ assert.equal(api.__test.determineAction(partner,b).type,'combo');
+}
+
 // Empty slots remain six-wide in battle summaries; an empty battle is a draw.
 {
  const result=api.simulateBattle([null,null,null,null,null,null],[null,null,null,null,null,null]);
