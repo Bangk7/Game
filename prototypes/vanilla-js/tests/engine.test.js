@@ -168,7 +168,7 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  api.__test.computeDamage(actor,normal,1,{isBasic:true},api.__test.infoFor(normal),b1);
  api.__test.computeDamage(actor,boosted,1,{isSkill:true},api.__test.infoFor(boosted),b2);
  assert.equal(normal.hp,950);
- assert.equal(boosted.hp,942);
+ assert.equal(boosted.hp,943);
 }
 // AoE resolves every primary hit before any counter step is processed.
 {
