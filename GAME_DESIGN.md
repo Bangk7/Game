@@ -1,23 +1,28 @@
 # Game Design Document
 
-> **Status: Planning.** This document is a structured source of truth for approved game decisions. Unknown or undecided details must remain **TBD**. No contributor should fill them in by assumption.
+> **Status: Planning.** This document is the source of truth for approved game decisions. Unknown or undecided details must remain **TBD**. Do not fill them in by assumption.
 
 ## 1. Project Overview
 - **Working title:** TBD
-- **Genre:** TBD
+- **Genre:** 2D chibi hero-battler / hero-collection game
+- **Reference / inspiration:** The broad hero-battler direction of *Danh Tướng 3Q*. This is an inspiration reference, not a request to copy its assets, characters, UI, or proprietary content.
 - **Target audience:** TBD
-- **Core player fantasy / experience:** TBD
-- **One-sentence game description:** TBD
+- **Core player fantasy / experience:** Build a roster of appealing chibi heroes and use them in battles. Further details TBD.
+- **One-sentence game description:** A portrait-oriented 2D chibi hero-battler focused on heroes and team battles.
 
 ## 2. Platforms and Release Scope
 - **Initial platform(s):** TBD
 - **Additional platform(s):** TBD
+- **Screen orientation:** Portrait / vertical (confirmed)
 - **Input methods:** TBD
 - **Target performance / device requirements:** TBD
 - **Release scope:** TBD
 
 ## 3. Core Gameplay
 - **Main gameplay loop:** TBD
+- **Hero roster / collection:** Central game pillar; acquisition and roster rules TBD.
+- **Team formation:** TBD
+- **Battle format:** TBD (turn-based, real-time, auto-battle, or another format requires owner approval)
 - **Player actions:** TBD
 - **Main challenge:** TBD
 - **Progression:** TBD
@@ -27,26 +32,27 @@
 ## 4. World and Content
 - **Setting:** TBD
 - **World structure / level structure:** TBD
-- **Characters / factions:** TBD
-- **Enemies / obstacles:** TBD
+- **Heroes / factions:** TBD
+- **Enemies / opponents:** TBD
 - **Items / resources:** TBD
 - **Narrative approach:** TBD
 
 ## 5. Game Systems
 | System | Decision | Status | Notes |
 |---|---|---|---|
-| Movement | TBD | Not decided | |
-| Combat / interaction | TBD | Not decided | |
-| Progression | TBD | Not decided | |
-| Inventory / equipment | TBD | Not decided | |
-| Economy | TBD | Not decided | |
+| Hero roster / collection | Core pillar | Direction confirmed | Detailed rules TBD |
+| Team formation | TBD | Not decided | |
+| Combat / battle format | TBD | Not decided | |
+| Hero progression | TBD | Not decided | |
+| Equipment / inventory | TBD | Not decided | |
+| Economy / rewards | TBD | Not decided | |
 | Save / load | TBD | Not decided | |
-| UI / accessibility | TBD | Not decided | |
+| UI / accessibility | Portrait-oriented presentation | Direction confirmed | Detailed layout TBD |
 | Audio | TBD | Not decided | |
 
 ## 6. Art and Audio Direction
-- **Visual style:** TBD
-- **Camera / perspective:** TBD
+- **Visual style:** 2D chibi characters (confirmed)
+- **Camera / presentation:** Portrait / vertical screen (confirmed); in-battle camera and layout TBD
 - **Animation direction:** TBD
 - **Color / mood references:** TBD
 - **Sound direction:** TBD
@@ -55,7 +61,7 @@
 ## 7. User Experience
 - **First-time player experience:** TBD
 - **Tutorial approach:** TBD
-- **Menus and HUD:** TBD
+- **Menus and HUD:** Designed for portrait orientation; exact screens TBD
 - **Accessibility options:** TBD
 - **Localization / supported languages:** TBD
 
@@ -64,6 +70,7 @@
 - **Team and production constraints:** TBD
 - **Technical constraints:** See `ARCHITECTURE.md`
 - **Content and rating constraints:** TBD
+- **Originality:** Use the reference game only to communicate broad genre direction. Create original heroes, art, names, UI, effects, and content.
 
 ## 9. Milestones
 Milestone names and completion criteria are tracked in `README.md`. Detailed scope for each milestone: TBD.
@@ -73,13 +80,14 @@ Record decisions only after the owner approves them.
 
 | Date | Decision | Rationale | Approved by |
 |---|---|---|---|
-| TBD | No game concept decisions recorded yet | Awaiting owner direction | TBD |
+| 2026-12-12 | 2D chibi hero-battler; portrait / vertical presentation; broad inspiration from *Danh Tướng 3Q* | Owner's initial game direction | Owner |
 
 ## 11. Open Questions
-- What game genre and player experience does the owner want?
-- What is the core gameplay loop?
-- What platform and release scope should be prioritized?
-- What visual and audio direction should the team follow?
+- What is the battle format: turn-based, real-time, auto-battle, or another approach?
+- How many heroes can a player deploy in one team?
+- How are heroes obtained and upgraded?
+- What setting, factions, and visual theme should the original game use?
+- Which platform should be targeted first?
 
 ---
 **Change control:** Proposed design changes must be reviewed by the Game Architect and approved by the Owner before becoming requirements.
