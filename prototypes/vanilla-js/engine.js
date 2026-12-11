@@ -79,7 +79,7 @@
     var chase=source.stratagemId==='truy_kich'&&target.hp/target.maxHp<0.35?0.30:0;
     var du=(opts.isSkill||opts.isCombo)&&source.stratagemId==='du_du'?0.15:0;
     var raw=Math.max(1,atk(source)*mult*(1+chase+du)*(100/(100+def(target))));
-    var critChance=source.crit+(opts.bonusCrit||0),critical=Math.random()<critChance;
+    var critChance=source.crit+(opts.bonusCrit||0)+(source.statuses.critBonusTurns>0?source.statuses.critBonus:0),critical=Math.random()<critChance;
     var amount=Math.max(1,Math.round(critical?raw*GAME_CONFIG.CRIT_MULTIPLIER:raw));
     var got=receiveDamage(target,amount,b,source);
     if(!got.negated){
@@ -189,5 +189,5 @@
     return{winner:win,endReason:reason,totalTurns:b.turnNumber,summary:{playerDmgBySlot:b.damageBySlot.player,enemyDmgBySlot:b.damageBySlot.enemy},steps:b.steps};
   }
   root.BattleEngine={getDefaultTeams:getDefaultTeams,saveTeams:saveTeams,loadTeams:loadTeams,inheritHero:inheritHero,simulateBattle:simulateBattle,
-    __test:{createUnit:createUnit,receiveDamage:receiveDamage,computeDamage:computeDamage,infoFor:infoFor,processBurn:processBurn,resolveTargets:resolveTargets,determineAction:determineAction,queueCounter:queueCounter,flushCounters:flushCounters,atk:atk,def:def}};
+    __test:{createUnit:createUnit,receiveDamage:receiveDamage,computeDamage:computeDamage,infoFor:infoFor,processBurn:processBurn,resolveTargets:resolveTargets,determineAction:determineAction,queueCounter:queueCounter,flushCounters:flushCounters,applyEffect:applyEffect,applyTuKham:applyTuKham,maxTurnWinner:maxTurnWinner,atk:atk,def:def}};
 })(typeof window!=='undefined'?window:globalThis);
