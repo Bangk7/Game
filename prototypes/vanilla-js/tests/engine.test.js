@@ -122,6 +122,27 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
   assert.equal(info.isCrit,true);ctx.Math.random=()=>.99;
  }
 
+// A self-applied one-turn counter stance survives the action that applies it.
+{
+ const actor=unit('a');actor.actionCount=1;
+ api.__test.applyEffect({type:'counter_stance',duration:1,counterAtkRatio:.6},actor,actor,api.__test.infoFor(actor));
+ api.__test.decrement(actor);
+ assert.equal(actor.statuses.counterStanceTurns,1);
+}
+// A one-turn stun is consumed once, not twice, when its target's turn is skipped.
+{
+ const target=unit('c');target.actionCount=1;target.statuses.stunTurns=2;
+ api.__test.decrement(target);
+ assert.equal(target.statuses.stunTurns,1);
+}
+// A self-applied one-turn buff is not shortened at the end of its casting action.
+{
+ const actor=unit('a');actor.actionCount=1;
+ api.__test.applyEffect({type:'buff_atk_def',duration:1,atkRatio:.2,defRatio:.1},actor,actor,api.__test.infoFor(actor));
+ api.__test.decrement(actor);
+ assert.equal(actor.statuses.buffTurns,1);
+}
+
 // Empty slots remain six-wide in battle summaries; an empty battle is a draw.
 {
  const result=api.simulateBattle([null,null,null,null,null,null],[null,null,null,null,null,null]);
