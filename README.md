@@ -8,7 +8,8 @@ Planning
 - Portrait / vertical screen orientation.
 - Turn-based combat.
 - Broad genre inspiration: *Danh Tướng 3Q*.
-- Platform, progression, team size, and detailed battle rules remain TBD.
+- Platform, progression, and long-term team/progression rules remain TBD.
+- MVP combat decisions are recorded in [COMBAT_SPEC.md](COMBAT_SPEC.md).
 - See [GAME_DESIGN.md](GAME_DESIGN.md) for approved direction and open questions.
 
 ## Development Team

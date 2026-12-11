@@ -23,7 +23,7 @@
 - **Hero roster / collection:** Central game pillar; acquisition and roster rules TBD.
 - **Team formation:** TBD
 - **Battle format:** Turn-based (confirmed by Owner, 2026-12-12)
-- **Turn structure:** TBD (for example, action selection, turn order, and team sequencing still need design approval)
+- **Turn structure:** Speed-based round order; approved MVP rules are documented in COMBAT_SPEC.md
 - **Player actions:** TBD
 - **Main challenge:** TBD
 - **Progression:** TBD
@@ -43,7 +43,7 @@
 |---|---|---|---|
 | Hero roster / collection | Core pillar | Direction confirmed | Detailed rules TBD |
 | Team formation | TBD | Not decided | |
-| Combat / battle format | Turn-based | Direction confirmed | Turn order and action rules TBD |
+| Combat / battle format | Turn-based MVP | Rules documented | See COMBAT_SPEC.md; engine/runtime and UI remain TBD |
 | Hero progression | TBD | Not decided | |
 | Equipment / inventory | TBD | Not decided | |
 | Economy / rewards | TBD | Not decided | |
@@ -83,13 +83,15 @@ Record decisions only after the owner approves them.
 |---|---|---|---|
 | 2026-12-12 | 2D chibi hero-battler; portrait / vertical presentation; broad inspiration from *Danh Tướng 3Q* | Owner's initial game direction | Owner |
 | 2026-12-12 | Turn-based combat | Owner selected turn-based battles | Owner |
+| 2026-12-12 | MVP combat rules v2.1 covering rage, burn, counter, combo lockout, shields, and battle tie-breaks | Owner confirmed implementation decisions | Owner |
 
 ## 11. Open Questions
 - How many heroes can a player deploy in one team?
 - How are heroes obtained and upgraded?
 - What setting, factions, and visual theme should the original game use?
 - Which platform should be targeted first?
-- What are the turn order, action selection, and battle resolution rules?
+- Which engine/runtime will host the proposed Vanilla JS combat prototype?
+- What are the final UI flow and player-facing battle controls?
 
 ---
 **Change control:** Proposed design changes must be reviewed by the Game Architect and approved by the Owner before becoming requirements.
