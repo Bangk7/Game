@@ -31,13 +31,13 @@
   function saveTeams(p,e){try{root.localStorage.setItem(PLAYER_KEY,JSON.stringify(p));root.localStorage.setItem(ENEMY_KEY,JSON.stringify(e));return true;}catch(_){return false;}}
   function loadTeams(){try{var p=JSON.parse(root.localStorage.getItem(PLAYER_KEY)||'null'),e=JSON.parse(root.localStorage.getItem(ENEMY_KEY)||'null');if(Array.isArray(p)&&Array.isArray(e)&&p.length===6&&e.length===6)return{playerTeam:p,enemyTeam:e};}catch(_){}return getDefaultTeams();}
   function inheritHero(team,slot,id){if(!Array.isArray(team)||slot<0||slot>=6||!team[slot])return team;team[slot]={heroId:id,level:team[slot].level,stratagemId:team[slot].stratagemId};return team;}
-  function emptyStatuses(){return{armorBreakTurns:0,armorBreakAmount:0,silenceTurns:0,stunTurns:0,burnTurns:0,burnAtkRatio:0,burnSourceAtk:0,shieldAmount:0,shieldTurns:0,counterStanceTurns:0,counterStanceAtkRatio:0,buffTurns:0,buffAtkRatio:0,buffDefRatio:0,critBonusTurns:0,critBonus:0};}
+  function emptyStatuses(){return{armorBreakTurns:0,armorBreakAmount:0,silenceTurns:0,stunTurns:0,burnTurns:0,burnAtkRatio:0,burnSourceAtk:0,shieldAmount:0,shieldTurns:0,counterStanceTurns:0,counterStanceAtkRatio:0,buffTurns:0,buffAtkRatio:0,buffDefRatio:0,critBonusTurns:0,critBonus:0,appliedAtAction:Object.create(null)};}
   function createUnit(slotData,side,slot){
     if(!slotData)return null;var h=heroById(slotData.heroId);if(!h)return null;
     var level=Math.max(1,Number(slotData.level)||1),f=1+(level-1)*0.05,s=stratagemById(slotData.stratagemId);
     return{side:side,slot:slot,heroId:h.id,hero:h,level:level,maxHp:Math.round(h.hp*f),hp:Math.round(h.hp*f),
       atk:Math.round(h.atk*f),def:Math.round(h.def*f),spd:h.spd,crit:h.crit,rage:0,alive:true,
-      stratagemId:s?s.id:null,stratagem:s,stratagemState:{tramMacAttemptedTurn:-1,tuKhamTriggeredRound:-1,negateUsed:false},statuses:emptyStatuses()};
+      stratagemId:s?s.id:null,stratagem:s,stratagemState:{tramMacAttemptedTurn:-1,tuKhamTriggeredRound:-1,negateUsed:false},actionCount:0,statuses:emptyStatuses()};
   }
   function atk(u){return u.atk*(u.statuses.buffTurns>0?1+u.statuses.buffAtkRatio:1);}
   function def(u){var n=u.def;if(u.statuses.armorBreakTurns>0)n*=1-u.statuses.armorBreakAmount;if(u.statuses.buffTurns>0)n*=1+u.statuses.buffDefRatio;return n;}
@@ -88,7 +88,7 @@
       if(source.stratagemId==='hut_mau'&&got.hpDamage>0)heal(source,Math.round(got.hpDamage*0.2));
       if((opts.isSkill||opts.isCombo)&&source.stratagemId==='tram_mac'&&source.stratagemState.tramMacAttemptedTurn!==b.turnNumber){
         source.stratagemState.tramMacAttemptedTurn=b.turnNumber;
-        if(Math.random()<0.35){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,1);info.statusApplied.push('silence');}
+        if(Math.random()<0.35){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,1);target.statuses.appliedAtAction.silenceTurns=target.actionCount;info.statusApplied.push('silence');}
       }
     }
     info.dmg+=got.hpDamage;if(critical)info.isCrit=true;if(got.negated)info.negated=true;
@@ -110,14 +110,14 @@
       case'heal_pct_max_hp':actual=heal(target,Math.round(target.maxHp*e.ratio));info.heal+=actual;break;
       case'rage':rage(target,e.amount);break;
       case'rage_drain':target.rage=Math.max(0,target.rage-e.amount);info.statusApplied.push('rage_drain');break;
-      case'armor_break':target.statuses.armorBreakTurns=e.duration;target.statuses.armorBreakAmount=e.amount;info.statusApplied.push('armor_break');break;
-      case'shield':n=Math.round((e.source==='self_max_hp'?source.maxHp:target.maxHp)*e.hpRatio);target.statuses.shieldAmount+=n;target.statuses.shieldTurns=Math.max(target.statuses.shieldTurns,e.duration||999);info.shield+=n;break;
-      case'counter_stance':source.statuses.counterStanceTurns=e.duration;source.statuses.counterStanceAtkRatio=e.counterAtkRatio;info.statusApplied.push('counter_stance');break;
-      case'silence':if(Math.random()<e.chance){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,e.duration);info.statusApplied.push('silence');}break;
-      case'buff_atk_def':target.statuses.buffTurns=e.duration;target.statuses.buffAtkRatio=e.atkRatio;target.statuses.buffDefRatio=e.defRatio;info.statusApplied.push('buff_atk_def');break;
+      case'armor_break':target.statuses.armorBreakTurns=e.duration;target.statuses.armorBreakAmount=e.amount;target.statuses.appliedAtAction.armorBreakTurns=target.actionCount;info.statusApplied.push('armor_break');break;
+      case'shield':n=Math.round((e.source==='self_max_hp'?source.maxHp:target.maxHp)*e.hpRatio);target.statuses.shieldAmount+=n;target.statuses.shieldTurns=Math.max(target.statuses.shieldTurns,e.duration||999);target.statuses.appliedAtAction.shieldTurns=target.actionCount;info.shield+=n;break;
+      case'counter_stance':source.statuses.counterStanceTurns=e.duration;source.statuses.counterStanceAtkRatio=e.counterAtkRatio;source.statuses.appliedAtAction.counterStanceTurns=source.actionCount;info.statusApplied.push('counter_stance');break;
+      case'silence':if(Math.random()<e.chance){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,e.duration);target.statuses.appliedAtAction.silenceTurns=target.actionCount;info.statusApplied.push('silence');}break;
+      case'buff_atk_def':target.statuses.buffTurns=e.duration;target.statuses.buffAtkRatio=e.atkRatio;target.statuses.buffDefRatio=e.defRatio;target.statuses.appliedAtAction.buffTurns=target.actionCount;info.statusApplied.push('buff_atk_def');break;
       case'burn':target.statuses.burnTurns=e.duration;target.statuses.burnAtkRatio=e.atkRatio;target.statuses.burnSourceAtk=atk(source);info.statusApplied.push('burn');break;
-      case'crit_chance':if(e.timing!=='before_damage'){target.statuses.critBonusTurns=e.duration||1;target.statuses.critBonus=e.amount;info.statusApplied.push('crit_chance');}break;
-      case'stun':if(Math.random()<e.chance){target.statuses.stunTurns=Math.max(target.statuses.stunTurns,e.duration);info.statusApplied.push('stun');}break;
+      case'crit_chance':if(e.timing!=='before_damage'){target.statuses.critBonusTurns=e.duration||1;target.statuses.critBonus=e.amount;target.statuses.appliedAtAction.critBonusTurns=target.actionCount;info.statusApplied.push('crit_chance');}break;
+      case'stun':if(Math.random()<e.chance){target.statuses.stunTurns=Math.max(target.statuses.stunTurns,e.duration);target.statuses.appliedAtAction.stunTurns=target.actionCount;info.statusApplied.push('stun');}break;
       case'cleanse':target.statuses.silenceTurns=0;target.statuses.armorBreakTurns=0;target.statuses.burnTurns=0;target.statuses.stunTurns=0;info.statusApplied.push('cleanse');break;
       default:break;
     }
@@ -160,7 +160,7 @@
     step.turn=b.turnNumber;step.actorRageAfter=u.rage;b.steps.push(step);flushCounters(b);
   }
   function execute(u,action,b){if(action.type==='basic')executeBasic(u,b);else executeAbility(u,action.type==='combo'?action.combo:action.skill,action.type,b);}
-  function decrement(u){var s=u.statuses;['silenceTurns','armorBreakTurns','buffTurns','critBonusTurns','counterStanceTurns'].forEach(function(k){if(s[k]>0)s[k]--;});if(s.shieldTurns>0&&--s.shieldTurns===0)s.shieldAmount=0;}
+  function decrement(u){var s=u.statuses;['silenceTurns','stunTurns','armorBreakTurns','buffTurns','critBonusTurns','counterStanceTurns','shieldTurns'].forEach(function(k){if(s[k]>0&&s.appliedAtAction[k]!==u.actionCount){s[k]--;if(k==='shieldTurns'&&s[k]===0)s.shieldAmount=0;}});}
   function processBurn(u,b){
     var s=u.statuses;if(!u.alive||s.burnTurns<=0)return;
     var amount=Math.max(1,Math.round(s.burnSourceAtk*s.burnAtkRatio));
@@ -170,7 +170,7 @@
       targets:[{side:u.side,slot:u.slot,dmg:got.hpDamage,heal:0,shield:0,isCrit:false,negated:got.negated,statusApplied:[],hpAfter:u.hp,maxHp:u.maxHp,rageAfter:u.rage}],actorRageAfter:u.rage});
     s.burnTurns--;
   }
-  function processTurn(u,b){if(!u.alive)return;processBurn(u,b);if(!u.alive)return;if(u.statuses.stunTurns>0){u.statuses.stunTurns--;decrement(u);return;}execute(u,determineAction(u,b),b);decrement(u);}
+  function processTurn(u,b){if(!u.alive)return;u.actionCount=(u.actionCount||0)+1;processBurn(u,b);if(!u.alive)return;if(u.statuses.stunTurns>0){decrement(u);return;}execute(u,determineAction(u,b),b);decrement(u);}
   function order(b){return living('player',b).concat(living('enemy',b)).sort(function(a,c){return c.spd-a.spd||(a.side===c.side?a.slot-c.slot:(a.side==='player'?-1:1));});}
   function winner(b){var p=living('player',b).length,e=living('enemy',b).length;if(p&&!e)return'player';if(!p&&e)return'enemy';if(!p&&!e)return'draw';return null;}
   function maxTurnWinner(b){
