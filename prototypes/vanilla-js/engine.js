@@ -189,5 +189,5 @@
     return{winner:win,endReason:reason,totalTurns:b.turnNumber,summary:{playerDmgBySlot:b.damageBySlot.player,enemyDmgBySlot:b.damageBySlot.enemy},steps:b.steps};
   }
   root.BattleEngine={getDefaultTeams:getDefaultTeams,saveTeams:saveTeams,loadTeams:loadTeams,inheritHero:inheritHero,simulateBattle:simulateBattle,
-    __test:{createUnit:createUnit,receiveDamage:receiveDamage,computeDamage:computeDamage,infoFor:infoFor,processBurn:processBurn,resolveTargets:resolveTargets,determineAction:determineAction,queueCounter:queueCounter,flushCounters:flushCounters,applyEffect:applyEffect,applyTuKham:applyTuKham,maxTurnWinner:maxTurnWinner,atk:atk,def:def}};
+    __test:{createUnit:createUnit,receiveDamage:receiveDamage,computeDamage:computeDamage,infoFor:infoFor,processBurn:processBurn,resolveTargets:resolveTargets,determineAction:determineAction,queueCounter:queueCounter,flushCounters:flushCounters,applyEffect:applyEffect,applyTuKham:applyTuKham,executeAbility:executeAbility,maxTurnWinner:maxTurnWinner,atk:atk,def:def}};
 })(typeof window!=='undefined'?window:globalThis);
