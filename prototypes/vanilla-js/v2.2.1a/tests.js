@@ -1,4 +1,4 @@
-// tests.js - Regression tests for engine.js v2.2.1a
+// tests.js - Regression suite v2.2.1a for engine.js v2.2.1
 // Load order: data.js -> engine.js -> tests.js
 // Run: BattleEngineTests.runAll()
 
