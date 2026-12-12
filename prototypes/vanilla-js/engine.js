@@ -55,7 +55,7 @@
       case'enemy_top2_hp':return es.slice().sort(function(a,b){return b.hp-a.hp||a.slot-b.slot;}).slice(0,2);
       case'enemy_highest_atk':return es.slice().sort(function(a,b){return atk(b)-atk(a)||a.slot-b.slot;}).slice(0,1);
       case'ally_all':return as.slice();
-      case'ally_front_all':return bySlots(as,FRONT_ROW);
+      case'ally_front_all':r=bySlots(as,FRONT_ROW);return r.length?r:bySlots(as,BACK_ROW);
       case'ally_lowest_hp':return as.slice().sort(function(a,b){return a.hp-b.hp||a.slot-b.slot;}).slice(0,1);
       case'self':return[actor];
       default:return[];

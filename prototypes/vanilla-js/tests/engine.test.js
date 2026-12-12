@@ -43,6 +43,20 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  const b={player:[a,null,null,null,null,null],enemy:[null,null,null,back,null,null]};
  assert.equal(api.__test.resolveTargets('enemy_front_single',a,b)[0],back);
 }
+// Ally front-row targeting falls back to the back row when the front is empty.
+{
+ const actor=unit('a','player',3),enemy=unit('c','enemy');
+ const b={player:[null,null,null,actor,null,null],enemy:[enemy]};
+ const targets=api.__test.resolveTargets('ally_front_all',actor,b);
+ assert.deepEqual(targets.map(u=>u.slot),[3]);
+}
+// If only the back row is deployed, ally front targeting returns every living back-row ally.
+{
+ const actor=unit('a','player',3),backAlly=unit('b','player',4),enemy=unit('c','enemy');
+ const b={player:[null,null,null,actor,backAlly,null],enemy:[enemy]};
+ const targets=api.__test.resolveTargets('ally_front_all',actor,b);
+ assert.deepEqual(targets.map(u=>u.slot),[3,4]);
+}
 // A combo cannot be selected without a living partner.
 {
  const a=unit('a'),partner=unit('b','player',1);partner.alive=false;a.rage=4;
