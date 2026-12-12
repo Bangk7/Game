@@ -80,6 +80,20 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
  assert.equal(calls,3);assert.equal(t1.statuses.silenceTurns,1);assert.equal(t2.statuses.silenceTurns,0);
  ctx.Math.random=()=>0.99;
 }
+// A negated skill hit still grants rage and consumes Tram Mac's failed attempt.
+{
+ const actor=unit('a','player',0,'tram_mac'),immune=unit('c','enemy',0,'vo_dich_thuan'),next=unit('c','enemy',1),b=battle();
+ let calls=0;ctx.Math.random=()=>{calls++;return 0.99;};
+ const first=api.__test.infoFor(immune);
+ api.__test.computeDamage(actor,immune,1,{isSkill:true},first,b);
+ assert.equal(first.negated,true);assert.equal(immune.hp,1000);assert.equal(immune.rage,1);
+ assert.equal(actor.stratagemState.tramMacAttemptedTurn,1);
+ const second=api.__test.infoFor(next);
+ api.__test.computeDamage(actor,next,1,{isSkill:true},second,b);
+ assert.equal(next.rage,1);assert.equal(next.statuses.silenceTurns,0);
+ assert.equal(calls,3); // crit + one failed Tram Mac roll + second crit, no second proc roll
+ ctx.Math.random=()=>0.99;
+}
 // Tu Kham grants Du Du rage only once in the same round.
 {
  const caster=unit('a','player',0,'tu_kham'),ally=unit('b','player',1,'du_du');
