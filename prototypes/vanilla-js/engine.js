@@ -82,14 +82,13 @@
     var critChance=source.crit+(opts.bonusCrit||0)+(source.statuses.critBonusTurns>0?source.statuses.critBonus:0),critical=Math.random()<critChance;
     var amount=Math.max(1,Math.round(critical?raw*GAME_CONFIG.CRIT_MULTIPLIER:raw));
     var got=receiveDamage(target,amount,b,source);
-    if(!got.negated){
-      // Hit grants rage even when a shield absorbs every point of HP damage.
-      rage(target,GAME_CONFIG.RAGE_ON_HIT);
-      if(source.stratagemId==='hut_mau'&&got.hpDamage>0)heal(source,Math.round(got.hpDamage*0.2));
-      if((opts.isSkill||opts.isCombo)&&source.stratagemId==='tram_mac'&&source.stratagemState.tramMacAttemptedTurn!==b.turnNumber){
-        source.stratagemState.tramMacAttemptedTurn=b.turnNumber;
-        if(Math.random()<0.35){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,1);target.statuses.appliedAtAction.silenceTurns=target.actionCount;info.statusApplied.push('silence');}
-      }
+    // A negated damage instance is still a landed hit: it grants rage and
+    // consumes Tram Mac's once-per-turn trigger attempt.
+    rage(target,GAME_CONFIG.RAGE_ON_HIT);
+    if(!got.negated&&source.stratagemId==='hut_mau'&&got.hpDamage>0)heal(source,Math.round(got.hpDamage*0.2));
+    if((opts.isSkill||opts.isCombo)&&source.stratagemId==='tram_mac'&&source.stratagemState.tramMacAttemptedTurn!==b.turnNumber){
+      source.stratagemState.tramMacAttemptedTurn=b.turnNumber;
+      if(Math.random()<0.35){target.statuses.silenceTurns=Math.max(target.statuses.silenceTurns,1);target.statuses.appliedAtAction.silenceTurns=target.actionCount;info.statusApplied.push('silence');}
     }
     info.dmg+=got.hpDamage;if(critical)info.isCrit=true;if(got.negated)info.negated=true;
     return{defenderAlive:target.alive,hasCounter:target.statuses.counterStanceTurns>0,negated:got.negated};
