@@ -45,10 +45,10 @@ const battle=()=>({turnNumber:1,steps:[],pendingCounters:[],damageBySlot:{player
 }
 // Ally front-row targeting falls back to the back row when the front is empty.
 {
- const actor=unit('a'),backAlly=unit('c','player',3),enemy=unit('c','enemy');
- const b={player:[actor,null,null,backAlly,null,null],enemy:[enemy]};
+ const actor=unit('a','player',3),enemy=unit('c','enemy');
+ const b={player:[null,null,null,actor,null,null],enemy:[enemy]};
  const targets=api.__test.resolveTargets('ally_front_all',actor,b);
- assert.deepEqual(targets.map(u=>u.slot),[0,3]);
+ assert.deepEqual(targets.map(u=>u.slot),[3]);
 }
 // If only the back row is deployed, ally front targeting returns every living back-row ally.
 {
