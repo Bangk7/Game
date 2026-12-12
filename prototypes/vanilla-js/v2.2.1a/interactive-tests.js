@@ -629,11 +629,17 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_advance_02() {
-    var teams = BE.getDefaultTeams();
+    // QA-approved fixture: dieu_thuyen has no combo partner in enemy team
+    // (lu_bo absent), so determineAction falls back to skill. All 3 enemies
+    // have spd > all 6 players, so bootstrap resolves all 3 before first player.
+    // Player spd: ha_hau_don 92, hoa_da 96, ton_quyen 98, luu_bi 102, tao_thao 104, quan_vu 105
+    // Enemy spd:  quach_gia 110, gia_cat_luong 112, dieu_thuyen 115
+    var pt = buildTeam(['ha_hau_don', 'hoa_da', 'luu_bi', 'tao_thao', 'quan_vu', 'ton_quyen']);
+    var et = buildTeam(['quach_gia', 'gia_cat_luong', 'dieu_thuyen', null, null, null]);
     var r;
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () {
       r = withInjectedEnemyRage(4, function () {
-        return IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
+        return IBE.createBattleSession(pt, et);
       });
     });
     var internal = IBE.__test.getInternalBattle(r.sessionId);
