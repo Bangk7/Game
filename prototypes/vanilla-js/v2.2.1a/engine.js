@@ -1206,6 +1206,50 @@ window.BattleEngine = (function () {
       determineAction: determineAction,
       resolveTargets: resolveTargets,
       findComboById: findComboById
+    },
+    __internal: {
+      // === Combat primitives (10) ===
+      createUnit: createUnit,
+      computeAndApplyDamage: computeAndApplyDamage,
+      processBurn: processBurn,
+      processCounter: processCounter,
+      flushPendingCounters: flushPendingCounters,
+      executeBasicAttack: executeBasicAttack,
+      executeSkillAction: executeSkillAction,
+      executeComboAction: executeComboAction,
+      executeAction: executeAction,
+      determineAction: determineAction,
+
+      // === Targeting (2) ===
+      resolveTargets: resolveTargets,
+      resolveEffectTargets: resolveEffectTargets,
+
+      // === Rage / heal / info (5) ===
+      gainRage: gainRage,
+      healUnit: healUnit,
+      createTargetInfo: createTargetInfo,
+      getEffectiveAtk: getEffectiveAtk,
+      getEffectiveDef: getEffectiveDef,
+
+      // === Roster access (6) ===
+      getLivingAllies: getLivingAllies,
+      getLivingEnemies: getLivingEnemies,
+      findHeroById: findHeroById,
+      findStratagemById: findStratagemById,
+      findComboById: findComboById,
+      calculateStats: calculateStats,
+
+      // === Status ticking (1) ===
+      decrementOtherStatuses: decrementOtherStatuses,
+
+      // === Stratagem hooks (2) ===
+      applyBattleStartStratagems: applyBattleStartStratagems,
+      applyOnSkillCastStratagems: applyOnSkillCastStratagems,
+
+      // === Turn order / battle resolution (3) ===
+      getTurnOrder: getTurnOrder,
+      checkWinCondition: checkWinCondition,
+      applyMaxTurnsRule: applyMaxTurnsRule
     }
   };
 })();
