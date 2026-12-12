@@ -1,23 +1,20 @@
-// interactive-tests.js - Test suite for interactive-engine.js (v7.2 QA fix)
+// interactive-tests.js - Test suite for interactive-engine.js (v7.3 QA fix)
 // Load order: data.js -> engine.js -> interactive-engine.js -> interactive-tests.js
 // Run: InteractiveBattleTests.runAll()
 //
-// v7.2 changes from v7.1:
-// - T_parity_03: probe-seed fixture validity, strict max_turns assert on primary RNG
-// - T_parity_05: aggressive burn-kill fixture, probe-seed validity, strict burn-kill assert
-// - runInteractiveFull: try/finally cleanup, phase==='finished' post-check, throw on incomplete
-// - New helpers: hasBurnKill, hasMaxTurns
-// - 119 test functions unchanged
+// v7.3 changes from v7.2:
+// - withInjectedPlayerStatuses: added 'hp' injection branch
+// - T_stun_08: wrap both modes in withMockRandomSequence for deterministic RNG
+// - T_advance_08: fixture player hp=1 so first enemy strike kills during bootstrap
+// - T_advance_11: replaced invalid monkey-patch with direct counter-flush observation
+// - T_bootstrap_reset_triggered_02: added intermediate player so round doesn't advance
+//   before triggeredThisTurn check
 
 window.InteractiveBattleTests = (function () {
   'use strict';
 
   var IBE = window.InteractiveBattleEngine;
   var BE = window.BattleEngine;
-
-  // ============================================================
-  // DETERMINISTIC PRNG — mulberry32
-  // ============================================================
 
   function mulberry32(seed) {
     var s = seed >>> 0;
@@ -38,10 +35,6 @@ window.InteractiveBattleTests = (function () {
 
   var RNG_SEQUENCE_PARITY = makeRngSeq(42, 2000);
   var PROBE_SEEDS = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109];
-
-  // ============================================================
-  // RESULT TRACKING — PASS / FAIL / SKIP
-  // ============================================================
 
   var results = [];
   var currentTestHadFail = false;
@@ -117,10 +110,6 @@ window.InteractiveBattleTests = (function () {
     return { pass: p, fail: f, skip: s, total: p + f + s };
   }
 
-  // ============================================================
-  // MOCK HELPERS
-  // ============================================================
-
   function withMockRandomSequence(values, fn) {
     var orig = Math.random;
     var idx = 0;
@@ -159,6 +148,8 @@ window.InteractiveBattleTests = (function () {
           if (inj.key === 'alive') {
             b[side][inj.slot].alive = inj.value;
             if (inj.value === false) b[side][inj.slot].hp = 0;
+          } else if (inj.key === 'hp') {
+            b[side][inj.slot].hp = inj.value;
           } else if (inj.key === 'rage') {
             b[side][inj.slot].rage = inj.value;
           } else {
@@ -207,6 +198,8 @@ window.InteractiveBattleTests = (function () {
           if (inj.key === 'alive') {
             b.player[inj.slot].alive = inj.value;
             if (inj.value === false) b.player[inj.slot].hp = 0;
+          } else if (inj.key === 'hp') {
+            b.player[inj.slot].hp = inj.value;
           } else if (inj.key === 'rage') {
             b.player[inj.slot].rage = inj.value;
           } else {
@@ -271,10 +264,6 @@ window.InteractiveBattleTests = (function () {
     return 'basic';
   }
 
-  // ============================================================
-  // v7.2 NEW HELPERS — burn kill and max_turns detection
-  // ============================================================
-
   function hasBurnKill(steps) {
     for (var i = 0; i < steps.length; i++) {
       if (steps[i].actionType === 'burn') {
@@ -299,7 +288,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 1.A — BOOTSTRAP TESTS (12)
+  // BOOTSTRAP TESTS (12)
   // ============================================================
 
   function test_bootstrap_01() {
@@ -420,7 +409,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 1.B — STUN TESTS (14)
+  // STUN TESTS (14)
   // ============================================================
 
   function test_stun_01() {
@@ -510,17 +499,27 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_stun_08() {
+    // QA v7.3 fix: both modes MUST use identical deterministic RNG sequence.
     var teams = BE.getDefaultTeams();
-    var autoR = BE.simulateBattle(teams.playerTeam, teams.enemyTeam);
-    var r = IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
-    var safety = 0;
-    while (IBE.getBattleState(r.sessionId).phase === 'awaiting_action' && safety < 400) {
-      safety++;
-      var pa = IBE.__test.predictCurrentAction(r.sessionId);
-      IBE.executeAction(r.sessionId, pa.type);
-    }
-    var internal = IBE.__test.getInternalBattle(r.sessionId);
+    var autoR, r, internal;
+
+    withMockRandomSequence(RNG_SEQUENCE_PARITY, function () {
+      autoR = BE.simulateBattle(teams.playerTeam, teams.enemyTeam);
+    });
+
+    withMockRandomSequence(RNG_SEQUENCE_PARITY, function () {
+      r = IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
+      var safety = 0;
+      while (IBE.getBattleState(r.sessionId).phase === 'awaiting_action' && safety < 400) {
+        safety++;
+        var pa = IBE.__test.predictCurrentAction(r.sessionId);
+        IBE.executeAction(r.sessionId, pa.type);
+      }
+      internal = IBE.__test.getInternalBattle(r.sessionId);
+    });
+
     IBE.endSession(r.sessionId);
+
     assertEqual(internal.steps.length, autoR.steps.length, 'T_stun_08: steps.length match');
     var mismatch = null;
     for (var i = 0; i < autoR.steps.length; i++) {
@@ -609,7 +608,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 1.C — ADVANCE TESTS (13)
+  // ADVANCE TESTS (13)
   // ============================================================
 
   function test_advance_01() {
@@ -629,11 +628,14 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_advance_02() {
-    var teams = BE.getDefaultTeams();
+    // Fixture: 3 enemies have spd > max player spd, and dieu_thuyen has no combo
+    // partner in enemy team (lu_bo absent) → determineAction falls back to skill.
+    var pt = buildTeam(['ha_hau_don', 'hoa_da', 'luu_bi', 'tao_thao', 'quan_vu', 'ton_quyen']);
+    var et = buildTeam(['quach_gia', 'gia_cat_luong', 'dieu_thuyen', null, null, null]);
     var r;
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () {
       r = withInjectedEnemyRage(4, function () {
-        return IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
+        return IBE.createBattleSession(pt, et);
       });
     });
     var internal = IBE.__test.getInternalBattle(r.sessionId);
@@ -735,10 +737,16 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_advance_08() {
+    // QA v7.3 fix: player has 1 HP so first enemy strike kills during bootstrap.
+    // dieu_thuyen(spd115) acts first, basic attacks hoa_da(front slot 0),
+    // damage ~86 >= 1 HP → dies → checkWinCondition returns enemy win.
     var pt = [null, null, null, null, null, null];
     pt[0] = { heroId: 'hoa_da', level: 1, stratagemId: null };
     var et = buildTeam(['dieu_thuyen', 'gia_cat_luong', 'quach_gia', 'lu_bo', 'chu_du', 'tieu_kieu']);
-    var r = IBE.createBattleSession(pt, et);
+    var r = withInjectedPlayerStatuses(
+      [{ slot: 0, key: 'hp', value: 1 }],
+      function () { return IBE.createBattleSession(pt, et); }
+    );
     var s = IBE.getBattleState(r.sessionId);
     assertEqual(s.phase, 'finished', 'T_advance_08: finished');
     assertEqual(s.winner, 'enemy', 'T_advance_08: winner enemy');
@@ -777,28 +785,38 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_advance_11() {
-    var teams = BE.getDefaultTeams();
-    var r = IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
-    var flushCount = 0, execCount = 0;
-    var origFlush = BE.__internal.flushPendingCounters;
-    var origBasic = BE.__internal.executeBasicAttack;
-    var origSkill = BE.__internal.executeSkillAction;
-    var origCombo = BE.__internal.executeComboAction;
-    BE.__internal.flushPendingCounters = function (b) { flushCount++; return origFlush(b); };
-    BE.__internal.executeBasicAttack = function (u, b) { execCount++; return origBasic(u, b); };
-    BE.__internal.executeSkillAction = function (u, s, b) { execCount++; return origSkill(u, s, b); };
-    BE.__internal.executeComboAction = function (u, c, b) { execCount++; return origCombo(u, c, b); };
-    try {
-      IBE.executeAction(r.sessionId, 'basic');
-    } finally {
-      BE.__internal.flushPendingCounters = origFlush;
-      BE.__internal.executeBasicAttack = origBasic;
-      BE.__internal.executeSkillAction = origSkill;
-      BE.__internal.executeComboAction = origCombo;
+    // QA v7.3 fix: previous monkey-patch on __internal.flushPendingCounters
+    // couldn't intercept the lexical-closure call inside engine.js.
+    // New test directly observes flush behavior: after executeBasicAttack against
+    // a counterStance defender, pendingCounters must be drained and exactly
+    // one counter step must appear in battle.steps.
+    var battle = {
+      player: [null, null, null, null, null, null],
+      enemy: [null, null, null, null, null, null],
+      steps: [], pendingCounters: [], turnNumber: 1,
+      comboUsedThisRound: { player: {}, enemy: {} },
+      damageBySlot: { player: [0,0,0,0,0,0], enemy: [0,0,0,0,0,0] }
+    };
+    var attacker = BE.__test.createUnit(
+      { heroId: 'quan_vu', level: 1, stratagemId: null }, 'player', 0);
+    var defender = BE.__test.createUnit(
+      { heroId: 'ha_hau_don', level: 1, stratagemId: null }, 'enemy', 0);
+    defender.statuses.counterStanceTurns = 1;
+    defender.statuses.counterStanceAtkRatio = 0.60;
+    attacker.crit = 0;
+    battle.player[0] = attacker;
+    battle.enemy[0] = defender;
+
+    BE.__internal.executeBasicAttack(attacker, battle);
+
+    var counterStepCount = 0;
+    for (var i = 0; i < battle.steps.length; i++) {
+      if (battle.steps[i].actionType === 'counter') counterStepCount++;
     }
-    assertEqual(flushCount, execCount, 'T_advance_11: flush == exec count',
-      'flush=' + flushCount + ' exec=' + execCount);
-    IBE.endSession(r.sessionId);
+    assertEqual(counterStepCount, 1, 'T_advance_11: exactly 1 counter step (internal flush ran)');
+    assertEqual(battle.pendingCounters.length, 0, 'T_advance_11: pendingCounters drained after execute');
+    assertTrue(battle.steps.length >= 2, 'T_advance_11: at least basic + counter steps',
+      'got=' + battle.steps.length);
   }
 
   function test_advance_12() {
@@ -832,7 +850,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 2.A — TARGET SELECTION TESTS (14)
+  // TARGET SELECTION TESTS (14)
   // ============================================================
 
   function test_target_sel_01() {
@@ -988,7 +1006,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 2.B — EXECUTE VALIDATION TESTS (12)
+  // EXECUTE VALIDATION TESTS (12)
   // ============================================================
 
   function test_exec_val_01() {
@@ -1105,7 +1123,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 2.C — COMBO VALIDATION TESTS (9)
+  // COMBO VALIDATION TESTS (9)
   // ============================================================
 
   function test_combo_01() {
@@ -1238,7 +1256,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 2.D — SHARED LOGIC TESTS (5)
+  // SHARED LOGIC TESTS (5)
   // ============================================================
 
   function test_shared_01() {
@@ -1339,7 +1357,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.A — GETBATTLERESULT TESTS (9)
+  // GETBATTLERESULT TESTS (9)
   // ============================================================
 
   function test_result_01() {
@@ -1469,7 +1487,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.B — predictCurrentAction / getInternalBattle TESTS (6)
+  // INTERNAL TEST-API TESTS (6)
   // ============================================================
 
   function test_internal_01() {
@@ -1547,7 +1565,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.C — SESSION CLEANUP TESTS (15)
+  // SESSION CLEANUP TESTS (15)
   // ============================================================
 
   function test_cleanup_01() {
@@ -1678,7 +1696,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.D — PARITY HELPERS (v7.2: runInteractiveFull hardened)
+  // PARITY HELPERS
   // ============================================================
 
   function compareStepsDeep(autoSteps, intSteps, labelPrefix) {
@@ -1726,7 +1744,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.E — PARITY TESTS (8) — v7.2 probe-seed validity
+  // PARITY TESTS (8)
   // ============================================================
 
   function test_parity_01() {
@@ -1767,13 +1785,9 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_parity_03() {
-    // QA FIX 2: probe seeds determine fixture validity independently of primary RNG.
-    // If fixture can reach max_turns under any probe seed, it is valid.
-    // Then primary RNG MUST produce max_turns in BOTH modes — otherwise FAIL.
     var pt = buildTeam(['luu_bi', 'tieu_kieu', 'hoa_da', 'ton_quyen', 'ha_hau_don', 'tao_thao']);
     var et = buildTeam(['luu_bi', 'tieu_kieu', 'hoa_da', 'ton_quyen', 'ha_hau_don', 'tao_thao']);
 
-    // Fixture validity: can auto mode reach max_turns at all?
     var fixtureValid = false;
     for (var p = 0; p < PROBE_SEEDS.length; p++) {
       var probeRng = makeRngSeq(PROBE_SEEDS[p], 500);
@@ -1787,7 +1801,6 @@ window.InteractiveBattleTests = (function () {
       skipTest('Fixture cannot reach max_turns in any probe seed (' + PROBE_SEEDS.join(',') + ') — fixture invalid, adjust teams');
     }
 
-    // Fixture valid → primary RNG MUST produce max_turns in both modes
     var autoR, intR;
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () { autoR = BE.simulateBattle(pt, et); });
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () { intR = runInteractiveFull(pt, et); });
@@ -1829,13 +1842,9 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_parity_05() {
-    // QA FIX 1: fixture designed to force burn kill in BOTH modes.
-    // Teams have chu_du (burn source) but NO heal/shield/stun/silence heroes.
-    // Fixture validity proved by probe seeds. Primary RNG MUST produce burn kill.
     var pt = buildTeam(['chu_du', 'quan_vu', 'ha_hau_don', null, null, null]);
     var et = buildTeam(['ha_hau_don', 'gia_cat_luong', 'quan_vu', null, null, null]);
 
-    // Step 1: Fixture must be capable of burn kill (probe seeds, auto mode)
     var probeBurnCapable = false;
     var probeBurnKillFound = false;
     for (var p = 0; p < PROBE_SEEDS.length; p++) {
@@ -1855,7 +1864,6 @@ window.InteractiveBattleTests = (function () {
       skipTest('Fixture produced burn steps but no burn kill in any probe seed (' + PROBE_SEEDS.join(',') + ') — fixture invalid, adjust teams/RNG seed');
     }
 
-    // Step 2: Primary RNG MUST produce burn steps + burn kill in BOTH modes
     var autoR, intR;
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () { autoR = BE.simulateBattle(pt, et); });
     withMockRandomSequence(RNG_SEQUENCE_PARITY, function () { intR = runInteractiveFull(pt, et); });
@@ -1872,7 +1880,6 @@ window.InteractiveBattleTests = (function () {
     assertTrue(autoBurnKill, 'T_parity_05: auto produced burn kill (fixture valid, engine expected kill)');
     assertTrue(intBurnKill, 'T_parity_05: int produced burn kill (fixture valid, engine expected kill)');
 
-    // Step 3: Deep step-by-step comparison
     compareStepsDeep(autoR.steps, intR.internal.steps, 'T_parity_05: steps');
   }
 
@@ -1919,7 +1926,7 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
-  // PART 3.F — RESET TRIGGEREDTHIS TURN TESTS (2)
+  // RESET TRIGGEREDTHIS TURN TESTS (2)
   // ============================================================
 
   function test_bootstrap_reset_triggered_01() {
@@ -1972,45 +1979,54 @@ window.InteractiveBattleTests = (function () {
   }
 
   function test_bootstrap_reset_triggered_02() {
-    var pt = buildTeam(['quan_vu', null, null, null, null, null]);
+    // QA v7.3 fix: player team has 2 members (quan_vu + luu_bi) so after quan_vu
+    // acts, luu_bi (player) is next → phase returns to awaiting_action at round 1.
+    // Enemy team only has 2 low-spd heroes so no enemies go between quan_vu and luu_bi.
+    // After luu_bi acts, both enemies act, then round boundary → round 2 → reset.
+    var pt = buildTeam(['quan_vu', 'luu_bi', null, null, null, null]);
     pt[0].stratagemId = 'tram_mac';
-    var et = buildTeam(['ha_hau_don', 'hoa_da', 'ton_quyen', null, null, null]);
+    var et = buildTeam(['ha_hau_don', 'ton_quyen', null, null, null, null]);
     var r = withInjectedPlayerRage(4, function () {
       return IBE.createBattleSession(pt, et);
     });
 
-    var res;
-    withMockRandomSequence([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], function () {
-      res = IBE.executeAction(r.sessionId, 'skill');
+    // Verify setup: quan_vu (spd 105) acts first, luu_bi (102) next, then enemies.
+    var s0 = IBE.getBattleState(r.sessionId);
+    assertEqual(s0.currentActor.heroId, 'quan_vu', 'T_reset_02: current=quan_vu');
+    assertEqual(s0.turnNumber, 1, 'T_reset_02: round 1');
+
+    // Force tram_mac trigger: skill roll sequence all 0.1 → crit + tram_mac both succeed.
+    withMockRandomSequence([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+                             0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], function () {
+      IBE.executeAction(r.sessionId, 'skill');
     });
-    assertEqual(res.error, null, 'T_reset_02: skill succeeded');
 
+    // After quan_vu's skill: luu_bi (player) is next → phase=awaiting_action, SAME round.
+    var s1 = IBE.getBattleState(r.sessionId);
+    assertEqual(s1.turnNumber, 1, 'T_reset_02: still round 1 (luu_bi between)');
     var internal1 = IBE.__test.getInternalBattle(r.sessionId);
-    var quanVu1 = internal1.player[0];
-    assertTrue(quanVu1.stratagemState !== null, 'T_reset_02: stratagemState exists');
-    assertEqual(quanVu1.stratagemState.triggeredThisTurn, true,
-      'T_reset_02: triggeredThisTurn=true after tram_mac fires');
+    assertTrue(internal1.player[0].stratagemState !== null, 'T_reset_02: stratagemState exists');
+    assertEqual(internal1.player[0].stratagemState.triggeredThisTurn, true,
+      'T_reset_02: triggeredThisTurn=true immediately after tram_mac fires (before round advance)');
 
-    var startRound = internal1.round;
+    // Play through remaining round 1 → force round transition → reset.
     var safety = 0;
-    var crossed = false;
-    while (safety < 300) {
+    while (safety < 100) {
       safety++;
       var s = IBE.getBattleState(r.sessionId);
       if (s.phase !== 'awaiting_action') break;
-      var curInternal = IBE.__test.getInternalBattle(r.sessionId);
-      if (curInternal.round > startRound) {
-        crossed = true;
-        if (curInternal.player[0] && curInternal.player[0].stratagemState) {
-          assertEqual(curInternal.player[0].stratagemState.triggeredThisTurn, false,
-            'T_reset_02: triggeredThisTurn reset at round boundary');
-        }
-        break;
-      }
+      if (s.turnNumber > 1) break;
       var pa = IBE.__test.predictCurrentAction(r.sessionId);
       IBE.executeAction(r.sessionId, pa.type);
     }
-    assertTrue(crossed, 'T_reset_02: round crossed');
+
+    var s2 = IBE.getBattleState(r.sessionId);
+    assertTrue(s2.turnNumber >= 2, 'T_reset_02: round 2 reached', 'round=' + s2.turnNumber);
+    var internal2 = IBE.__test.getInternalBattle(r.sessionId);
+    if (internal2.player[0] && internal2.player[0].stratagemState) {
+      assertEqual(internal2.player[0].stratagemState.triggeredThisTurn, false,
+        'T_reset_02: triggeredThisTurn reset to false after round transition');
+    }
     IBE.endSession(r.sessionId);
   }
 
