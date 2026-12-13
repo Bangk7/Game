@@ -677,3 +677,47 @@ body {
   transform: scale(0.96);
   box-shadow: 0 2px 8px rgba(251,191,36,0.3);
 }
+
+/* ===== Sprint 4: footer-left + SFX mute state ===== */
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.log-toggle.muted {
+  opacity: 0.55;
+}
+
+/* ===== Sprint 4: attack sheet overlay (1:1 aspect-safe) ===== */
+
+.unit-attack-sheet {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+  max-width: 104%;
+  aspect-ratio: 1 / 1;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0% center;
+  pointer-events: none;
+  display: none;
+}
+
+.unit-sprite-wrap.playing-sheet .unit-sprite,
+.unit-sprite-wrap.playing-sheet .unit-sprite-fallback {
+  opacity: 0;
+}
+
+.unit-sprite-wrap.playing-sheet .unit-attack-sheet {
+  display: block;
+  animation: heroAttack4 calc(340ms / var(--speed-mult)) steps(3, end) 1 forwards;
+}
+
+@keyframes heroAttack4 {
+  0%   { background-position: 0% center; }
+  100% { background-position: 100% center; }
+}

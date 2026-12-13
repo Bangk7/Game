@@ -24,7 +24,10 @@
     </main>
 
     <footer class="footer">
-      <button class="log-toggle" id="logToggle" type="button" aria-label="Toggle battle log">📜</button>
+      <div class="footer-left">
+        <button class="log-toggle" id="logToggle" type="button" aria-label="Toggle battle log">📜</button>
+        <button class="log-toggle" id="sfxToggle" type="button" aria-label="Toggle sound">🔊</button>
+      </div>
       <div class="controls">
         <button class="ctrl-btn" id="speedBtn" type="button" aria-label="Toggle speed">x1</button>
         <button class="ctrl-btn ctrl-skip" id="skipBtn" type="button" aria-label="Skip battle">SKIP</button>
@@ -58,6 +61,7 @@
   <script src="./interactive-engine.js"></script>
   <script src="./auto-battle-controller.js"></script>
   <script src="./squad-setup.js"></script>
+  <script src="./battle-sfx.js"></script>
   <script src="./auto-battle-view.js"></script>
 </body>
 </html>

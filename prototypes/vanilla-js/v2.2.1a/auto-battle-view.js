@@ -1,6 +1,6 @@
-// auto-battle-view.js - Sprint 2 Auto-Battle UI 9:16
-// Load order: data.js -> engine.js -> interactive-engine.js -> auto-battle-controller.js -> auto-battle-view.js
-// Renders ONLY data from AutoBattleController. No combat logic here.
+// auto-battle-view.js - Sprint 2 Auto-Battle UI 9:16 (Sprint 4 patched)
+// Load order: data.js -> engine.js -> interactive-engine.js -> auto-battle-controller.js
+//             -> squad-setup.js -> battle-sfx.js -> auto-battle-view.js
 
 (function () {
   'use strict';
@@ -22,6 +22,9 @@
   var isResetting = false;
   var currentPlayerTeam = null;
   var currentEnemyTeam = null;
+  // [S4] attack sheet readiness map + skip flag
+  var attackSheetReady = {};
+  var isSkipping = false;
 
   // ============================================================
   // HELPERS
@@ -33,6 +36,19 @@
       if (window.HEROES[i].id === heroId) return window.HEROES[i];
     }
     return null;
+  }
+
+  // [S4] Preload attack sheets in background (never blocks render)
+  function preloadAttackSheets() {
+    if (!window.HEROES) return;
+    for (var i = 0; i < window.HEROES.length; i++) {
+      (function (heroId) {
+        var img = new Image();
+        img.onload = function () { attackSheetReady[heroId] = true; };
+        img.onerror = function () { attackSheetReady[heroId] = false; };
+        img.src = './assets/heroes/' + heroId + '_attack_sheet.png';
+      })(window.HEROES[i].id);
+    }
   }
 
   function buildFallbackSVG(hero) {
@@ -50,54 +66,21 @@
       return e;
     }
 
-    // Ground shadow
-    svg.appendChild(el('ellipse', {
-      cx: '50', cy: '145', rx: '26', ry: '5', fill: 'rgba(0,0,0,0.45)'
-    }));
-
-    // Legs
+    svg.appendChild(el('ellipse', { cx: '50', cy: '145', rx: '26', ry: '5', fill: 'rgba(0,0,0,0.45)' }));
     svg.appendChild(el('rect', { x: '38', y: '118', width: '10', height: '24', rx: '3', fill: '#1e293b' }));
     svg.appendChild(el('rect', { x: '52', y: '118', width: '10', height: '24', rx: '3', fill: '#1e293b' }));
-
-    // Torso / armor
-    svg.appendChild(el('ellipse', {
-      cx: '50', cy: '94', rx: '22', ry: '30', fill: colors.primary
-    }));
-
-    // Belt
-    svg.appendChild(el('rect', {
-      x: '30', y: '106', width: '40', height: '5', rx: '2', fill: colors.belt
-    }));
-
-    // Arms
-    svg.appendChild(el('ellipse', {
-      cx: '26', cy: '92', rx: '7', ry: '18', fill: colors.primary
-    }));
-    svg.appendChild(el('ellipse', {
-      cx: '74', cy: '92', rx: '7', ry: '18', fill: colors.primary
-    }));
-
-    // Neck
-    svg.appendChild(el('rect', {
-      x: '46', y: '60', width: '8', height: '10', fill: '#fde3c8'
-    }));
-
-    // Head
-    svg.appendChild(el('circle', {
-      cx: '50', cy: '40', r: '22', fill: '#fde3c8'
-    }));
-
-    // Hair
+    svg.appendChild(el('ellipse', { cx: '50', cy: '94', rx: '22', ry: '30', fill: colors.primary }));
+    svg.appendChild(el('rect', { x: '30', y: '106', width: '40', height: '5', rx: '2', fill: colors.belt }));
+    svg.appendChild(el('ellipse', { cx: '26', cy: '92', rx: '7', ry: '18', fill: colors.primary }));
+    svg.appendChild(el('ellipse', { cx: '74', cy: '92', rx: '7', ry: '18', fill: colors.primary }));
+    svg.appendChild(el('rect', { x: '46', y: '60', width: '8', height: '10', fill: '#fde3c8' }));
+    svg.appendChild(el('circle', { cx: '50', cy: '40', r: '22', fill: '#fde3c8' }));
     svg.appendChild(el('path', {
       d: 'M 28 40 Q 28 16 50 16 Q 72 16 72 40 Q 64 30 50 30 Q 36 30 28 40 Z',
       fill: colors.hair
     }));
-
-    // Eyes
     svg.appendChild(el('circle', { cx: '42', cy: '40', r: '3', fill: '#0a0e27' }));
     svg.appendChild(el('circle', { cx: '58', cy: '40', r: '3', fill: '#0a0e27' }));
-
-    // Mouth
     svg.appendChild(el('path', {
       d: 'M 44 52 Q 50 55 56 52',
       stroke: '#0a0e27', 'stroke-width': '1.5', fill: 'none', 'stroke-linecap': 'round'
@@ -125,7 +108,6 @@
     el.dataset.heroId = heroId;
     el.dataset.faction = hero ? hero.faction : 'quan';
 
-    // Sprite wrap
     var spriteWrap = document.createElement('div');
     spriteWrap.className = 'unit-sprite-wrap';
 
@@ -140,9 +122,14 @@
     };
     img.src = './assets/heroes/' + heroId + '_idle.png';
     spriteWrap.appendChild(img);
+
+    // [S4] attack sheet overlay
+    var attackSheet = document.createElement('div');
+    attackSheet.className = 'unit-attack-sheet';
+    spriteWrap.appendChild(attackSheet);
+
     el.appendChild(spriteWrap);
 
-    // HUD
     var hud = document.createElement('div');
     hud.className = 'unit-hud';
 
@@ -295,6 +282,35 @@
   }
 
   // ============================================================
+  // [S4] ATTACK SHEET
+  // ============================================================
+
+  function playAttackSheet(actorEl, heroId) {
+    if (!actorEl || !attackSheetReady[heroId]) return;
+    var spriteWrap = actorEl.querySelector('.unit-sprite-wrap');
+    if (!spriteWrap) return;
+    var sheetEl = spriteWrap.querySelector('.unit-attack-sheet');
+    if (!sheetEl) return;
+
+    sheetEl.style.backgroundImage = "url('./assets/heroes/" + heroId + "_attack_sheet.png')";
+
+    if (spriteWrap._sheetTimer) {
+      clearTimeout(spriteWrap._sheetTimer);
+      spriteWrap._sheetTimer = null;
+    }
+
+    spriteWrap.classList.remove('playing-sheet');
+    void spriteWrap.offsetWidth;
+    spriteWrap.classList.add('playing-sheet');
+
+    var duration = Math.round(360 / currentSpeed);
+    spriteWrap._sheetTimer = setTimeout(function () {
+      spriteWrap.classList.remove('playing-sheet');
+      spriteWrap._sheetTimer = null;
+    }, duration);
+  }
+
+  // ============================================================
   // LOG
   // ============================================================
 
@@ -335,6 +351,35 @@
       showBanner(step.skillName);
     }
 
+    // [S4] attack sheet + SFX
+    if (!isSkipping) {
+      if (step.actionType === 'basic' || step.actionType === 'skill' ||
+          step.actionType === 'combo' || step.actionType === 'counter') {
+        playAttackSheet(actorEl, step.actorId);
+      }
+
+      if (window.BattleSFX) {
+        var sfx = window.BattleSFX;
+        if (step.actionType === 'skill' || step.actionType === 'combo') {
+          sfx.playSkill();
+        }
+
+        var hasCrit = false;
+        var hasDamage = false;
+        var hasHealOrShield = false;
+        for (var ti = 0; ti < step.targets.length; ti++) {
+          var tg = step.targets[ti];
+          if (tg.negated) continue;
+          if (tg.isCrit) hasCrit = true;
+          if (tg.dmg > 0) hasDamage = true;
+          if (tg.heal > 0 || tg.shield > 0) hasHealOrShield = true;
+        }
+        if (hasCrit) sfx.playCrit();
+        else if (hasDamage) sfx.playHit();
+        if (hasHealOrShield && !hasDamage && !hasCrit) sfx.playHeal();
+      }
+    }
+
     var logCls = step.actorSide === 'player' ? 'action-player' : 'action-enemy';
     var logTxt;
     if (step.actionType === 'counter') {
@@ -348,7 +393,6 @@
     }
     addLog(logTxt, logCls);
 
-    // Damage / heal / shield indicators
     for (var i = 0; i < step.targets.length; i++) {
       var tgt = step.targets[i];
       var tgtKey = tgt.side + '_' + tgt.slot;
@@ -380,14 +424,12 @@
       var actorEl = units[step.actorSide + '_' + step.actorSlot];
       if (actorEl) actorEl.classList.remove('acting');
 
-      // Incremental stat sync from targets
       for (var i = 0; i < step.targets.length; i++) {
         var tgt = step.targets[i];
         updateUnitStats(tgt.side + '_' + tgt.slot, tgt.hpAfter, tgt.maxHp, tgt.rageAfter);
       }
     }
 
-    // Full state sync at batch boundary
     if (entry.stateSnapshotAfterBatch) {
       syncFromState(entry.stateSnapshotAfterBatch);
     }
@@ -407,7 +449,16 @@
   function handleBattleEnd(finalResult, finalState) {
     if (isResetting) return;
 
+    // [S4] reset skip flag
+    isSkipping = false;
+
     syncFromState(finalState);
+
+    // [S4] victory / defeat SFX
+    if (window.BattleSFX) {
+      if (finalResult.winner === 'player') window.BattleSFX.playVictory();
+      else window.BattleSFX.playDefeat();
+    }
 
     var winner = finalResult.winner;
     var titleMap = { player: 'CHIẾN THẮNG', enemy: 'THẤT BẠI', draw: 'HÒA' };
@@ -453,6 +504,7 @@
 
   function handleSkip() {
     if (!player) return;
+    isSkipping = true;
     player.skip();
   }
 
@@ -492,6 +544,19 @@
     else player.resume();
   }
 
+  // [S4] SFX toggle icon sync
+  function updateSfxIcon() {
+    if (!dom.sfxToggle) return;
+    var sfx = window.BattleSFX;
+    if (sfx && sfx.isMuted()) {
+      dom.sfxToggle.textContent = '🔇';
+      dom.sfxToggle.classList.add('muted');
+    } else {
+      dom.sfxToggle.textContent = '🔊';
+      dom.sfxToggle.classList.remove('muted');
+    }
+  }
+
   // ============================================================
   // BATTLE LIFECYCLE
   // ============================================================
@@ -499,6 +564,10 @@
   function startBattle(playerTeam, enemyTeam) {
     currentPlayerTeam = playerTeam;
     currentEnemyTeam = enemyTeam;
+    isSkipping = false;
+
+    if (window.BattleSFX) window.BattleSFX.unlock();
+
     isResetting = true;
     if (player) {
       try { player.skip(); } catch (e) {}
@@ -506,18 +575,15 @@
     }
     isResetting = false;
 
-    // Hide overlay + reset UI
     dom.endOverlay.classList.remove('show');
     dom.endOverlay.setAttribute('aria-hidden', 'true');
     dom.logList.innerHTML = '';
     dom.turnLabel.textContent = 'LƯỢT 1/20';
 
-    // Reset speed to x1
     currentSpeed = 1;
     dom.speedBtn.textContent = 'x1';
     document.documentElement.style.setProperty('--speed-mult', '1');
 
-    // v2.1: purge orphan effects from previous battle before rebuilding units
     if (dom.floatingLayer) dom.floatingLayer.innerHTML = '';
     var orphanBanners = dom.battlefield.querySelectorAll('.skill-banner');
     for (var ob = 0; ob < orphanBanners.length; ob++) {
@@ -525,11 +591,17 @@
         orphanBanners[ob].parentNode.removeChild(orphanBanners[ob]);
       }
     }
+    var leftoverSheets = dom.battlefield.querySelectorAll('.unit-sprite-wrap.playing-sheet');
+    for (var ls = 0; ls < leftoverSheets.length; ls++) {
+      if (leftoverSheets[ls]._sheetTimer) {
+        clearTimeout(leftoverSheets[ls]._sheetTimer);
+        leftoverSheets[ls]._sheetTimer = null;
+      }
+      leftoverSheets[ls].classList.remove('playing-sheet');
+    }
 
-    // Rebuild units
     buildAllUnits(playerTeam, enemyTeam);
 
-    // Record battle
     try {
       battleRecord = window.AutoBattleController.recordBattle(playerTeam, enemyTeam);
     } catch (e) {
@@ -537,7 +609,6 @@
       return;
     }
 
-    // Create player
     player = window.AutoBattleController.createPlayer(battleRecord, {
       onEventStart: handleEventStart,
       onEventComplete: handleEventComplete,
@@ -546,7 +617,6 @@
       onBattleEnd: handleBattleEnd
     }, { baseDelayMs: BASE_DELAY_MS });
 
-    // Start after one frame so layout is settled
     var startFn = function () { if (player) player.start(); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(startFn);
     else setTimeout(startFn, 0);
@@ -563,6 +633,7 @@
     dom.speedBtn    = document.getElementById('speedBtn');
     dom.skipBtn     = document.getElementById('skipBtn');
     dom.logToggle   = document.getElementById('logToggle');
+    dom.sfxToggle   = document.getElementById('sfxToggle');
     dom.logPanel    = document.getElementById('logPanel');
     dom.logClose    = document.getElementById('logClose');
     dom.logList     = document.getElementById('logList');
@@ -579,6 +650,8 @@
       return;
     }
 
+    preloadAttackSheets();
+
     dom.speedBtn.addEventListener('click', toggleSpeed);
     dom.skipBtn.addEventListener('click', handleSkip);
     dom.logToggle.addEventListener('click', toggleLog);
@@ -586,6 +659,18 @@
     dom.replayBtn.addEventListener('click', handleReplay);
     if (dom.changeSquadBtn) {
       dom.changeSquadBtn.addEventListener('click', handleChangeSquad);
+    }
+
+    if (dom.sfxToggle && window.BattleSFX) {
+      updateSfxIcon();
+      dom.sfxToggle.addEventListener('click', function () {
+        window.BattleSFX.unlock();
+        var nowMuted = window.BattleSFX.toggleMute();
+        updateSfxIcon();
+        if (!nowMuted) {
+          window.BattleSFX.playClick();
+        }
+      });
     }
 
     document.addEventListener('visibilitychange', handleVisibility);
