@@ -2031,6 +2031,62 @@ window.InteractiveBattleTests = (function () {
   }
 
   // ============================================================
+  // SPRINT 1 NEW TESTS (3)
+  // ============================================================
+
+  function test_bootstrap_full_01() {
+    // Fixture: 6 enemies all faster than all players → bootstrap has 6 steps
+    var pt = buildTeam(['ha_hau_don', 'ton_quyen', 'hoa_da', 'luu_bi', 'tao_thao', 'quan_vu']);
+    var et = buildTeam(['dieu_thuyen', 'gia_cat_luong', 'quach_gia', 'lu_bo', 'chu_du', 'tieu_kieu']);
+    var r = IBE.createBattleSession(pt, et);
+    assertEqual(r.bootstrapSteps.length, 6,
+      'T_bootstrap_full_01: bootstrapSteps.length === 6 (not truncated to 5)');
+    IBE.endSession(r.sessionId);
+  }
+
+  function test_bootstrap_events_01() {
+    // Inject stun for enemy slot 4 (dieu_thuyen, spd 115) acting before first player
+    var teams = BE.getDefaultTeams();
+    var r = withInjectedStatuses('enemy', [{ slot: 4, key: 'stunTurns', value: 1 }], function () {
+      return IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
+    });
+    var hasStunSkip = false;
+    for (var i = 0; i < r.bootstrapEvents.length; i++) {
+      if (r.bootstrapEvents[i].type === 'stun_skip') { hasStunSkip = true; break; }
+    }
+    assertTrue(hasStunSkip, 'T_bootstrap_events_01: bootstrapEvents contains stun_skip');
+    IBE.endSession(r.sessionId);
+  }
+
+  function test_delta_events_01() {
+    // Inject stun for enemy slot 2 (quach_gia, spd 110). First player actor = gia_cat_luong (spd 112).
+    // After gia_cat_luong resolves via resolveCurrentActor, quach_gia acts → stun_skip fires.
+    var teams = BE.getDefaultTeams();
+    var r = withInjectedStatuses('enemy', [{ slot: 2, key: 'stunTurns', value: 1 }], function () {
+      return IBE.createBattleSession(teams.playerTeam, teams.enemyTeam);
+    });
+    var s = IBE.getBattleState(r.sessionId);
+    assertEqual(s.currentActor.heroId, 'gia_cat_luong', 'T_delta_events_01: first actor=gia_cat_luong');
+
+    var res = IBE.resolveCurrentActor(r.sessionId, { allowPlayerOverride: true });
+    assertEqual(res.error, null, 'T_delta_events_01: resolve succeeded');
+
+    var deltaStun = 0;
+    for (var i = 0; i < res.interactiveEvents.length; i++) {
+      if (res.interactiveEvents[i].type === 'stun_skip') deltaStun++;
+    }
+    assertEqual(deltaStun, 1, 'T_delta_events_01: exactly 1 stun_skip in delta');
+
+    var bootstrapStun = 0;
+    for (var j = 0; j < r.bootstrapEvents.length; j++) {
+      if (r.bootstrapEvents[j].type === 'stun_skip') bootstrapStun++;
+    }
+    assertEqual(bootstrapStun, 0, 'T_delta_events_01: 0 stun_skip in bootstrap');
+
+    IBE.endSession(r.sessionId);
+  }
+
+  // ============================================================
   // TEST REGISTRIES
   // ============================================================
 
@@ -2104,7 +2160,10 @@ window.InteractiveBattleTests = (function () {
     ['T_parity_steps_no_filter', test_parity_steps_no_filter],
     ['T_parity_events_separate', test_parity_events_separate],
     ['T_bootstrap_reset_triggered_01', test_bootstrap_reset_triggered_01],
-    ['T_bootstrap_reset_triggered_02', test_bootstrap_reset_triggered_02]
+    ['T_bootstrap_reset_triggered_02', test_bootstrap_reset_triggered_02],
+    ['T_bootstrap_full_01', test_bootstrap_full_01],
+    ['T_bootstrap_events_01', test_bootstrap_events_01],
+    ['T_delta_events_01', test_delta_events_01]
   ];
 
   // ============================================================

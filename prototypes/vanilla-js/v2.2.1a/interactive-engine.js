@@ -499,9 +499,21 @@ window.InteractiveBattleEngine = (function () {
     var sessionId = 'sess_' + sessionIdCounter;
     sessions[sessionId] = battle;
 
+    // ADDITIVE: full bootstrap snapshot (not truncated to last 5)
+    var bootstrapSteps = [];
+    for (var bs = 0; bs < battle.steps.length; bs++) {
+      bootstrapSteps.push(snapshotStep(battle.steps[bs]));
+    }
+    var bootstrapEvents = [];
+    for (var be = 0; be < battle.interactiveEvents.length; be++) {
+      bootstrapEvents.push(snapshotEvent(battle.interactiveEvents[be]));
+    }
+
     return {
       sessionId: sessionId,
-      state: getBattleState(sessionId)
+      state: getBattleState(sessionId),
+      bootstrapSteps: bootstrapSteps,
+      bootstrapEvents: bootstrapEvents
     };
   }
 
@@ -762,6 +774,7 @@ window.InteractiveBattleEngine = (function () {
 
     // === EXECUTE ===
     var stepsBefore = battle.steps.length;
+    var eventsBefore = battle.interactiveEvents.length;
 
     if (actionType === 'basic') {
       if (normalized !== undefined) {
@@ -791,6 +804,11 @@ window.InteractiveBattleEngine = (function () {
     for (var k = stepsBefore; k < battle.steps.length; k++) {
       newSteps.push(snapshotStep(battle.steps[k]));
     }
+    // ADDITIVE: delta events
+    var newEvents = [];
+    for (var e = eventsBefore; e < battle.interactiveEvents.length; e++) {
+      newEvents.push(snapshotEvent(battle.interactiveEvents[e]));
+    }
 
     var currentActorResult = null;
     if (battle.phase === 'awaiting_action') {
@@ -810,6 +828,7 @@ window.InteractiveBattleEngine = (function () {
     return {
       error: null,
       steps: newSteps,
+      interactiveEvents: newEvents,
       phase: battle.phase,
       winner: battle.winner,
       endReason: battle.endReason,
@@ -851,6 +870,7 @@ window.InteractiveBattleEngine = (function () {
     }
 
     var stepsBefore = battle.steps.length;
+    var eventsBefore = battle.interactiveEvents.length;
 
     var autoAction = internal.determineAction(actor, battle);
     internal.executeAction(actor, autoAction, battle);
@@ -864,6 +884,11 @@ window.InteractiveBattleEngine = (function () {
     var newSteps = [];
     for (var k = stepsBefore; k < battle.steps.length; k++) {
       newSteps.push(snapshotStep(battle.steps[k]));
+    }
+    // ADDITIVE: delta events
+    var newEvents = [];
+    for (var e = eventsBefore; e < battle.interactiveEvents.length; e++) {
+      newEvents.push(snapshotEvent(battle.interactiveEvents[e]));
     }
 
     var currentActorResult = null;
@@ -884,6 +909,7 @@ window.InteractiveBattleEngine = (function () {
     return {
       error: null,
       steps: newSteps,
+      interactiveEvents: newEvents,
       phase: battle.phase,
       winner: battle.winner,
       endReason: battle.endReason,
