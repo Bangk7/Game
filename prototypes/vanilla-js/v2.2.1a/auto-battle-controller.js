@@ -46,26 +46,58 @@
     var timeline = [];
     var idx = 0;
     var currentTurn = 1;
+    var batchStartStepCount = 0;
+
+    function pushEventEntry(ev) {
+      if (ev.turn !== currentTurn) currentTurn = ev.turn;
+      timeline.push({
+        index: idx++,
+        kind: ev.type || 'stun_skip',
+        turn: ev.turn,
+        data: ev,
+        stateSnapshotAfterBatch: null
+      });
+    }
 
     for (var b = 0; b < batches.length; b++) {
       var batch = batches[b];
       var batchEvents = batch.interactiveEvents || [];
       var batchSteps = batch.steps || [];
-      var i;
+      var stepCount = batchSteps.length;
+      var batchEndStepCount = batchStartStepCount + stepCount;
+      var buckets = [];
+      var i, s, e;
+
+      for (s = 0; s <= stepCount; s++) {
+        buckets.push([]);
+      }
 
       for (i = 0; i < batchEvents.length; i++) {
         var ev = batchEvents[i];
-        if (ev.turn !== currentTurn) currentTurn = ev.turn;
-        timeline.push({
-          index: idx++,
-          kind: 'stun_skip',
-          turn: ev.turn,
-          data: ev,
-          stateSnapshotAfterBatch: null
-        });
+        var asc = ev && typeof ev === 'object' ? ev.afterStepCount : undefined;
+        if (typeof asc !== 'number' || !isFinite(asc) || Math.floor(asc) !== asc) {
+          throw new Error(
+            'AutoBattleController.buildTimeline: missing or invalid afterStepCount at batch ' +
+            b + ', event ' + i + ' (got ' + String(asc) + ')'
+          );
+        }
+        var localIdx = asc - batchStartStepCount;
+        if (localIdx < 0 || localIdx > stepCount) {
+          throw new Error(
+            'AutoBattleController.buildTimeline: out-of-range afterStepCount at batch ' +
+            b + ', event ' + i + ' (got ' + asc + ', expected [' +
+            batchStartStepCount + '..' + batchEndStepCount + '])'
+          );
+        }
+        buckets[localIdx].push(ev);
       }
-      for (i = 0; i < batchSteps.length; i++) {
-        var st = batchSteps[i];
+
+      for (s = 0; s < stepCount; s++) {
+        var beforeStepEvents = buckets[s];
+        for (e = 0; e < beforeStepEvents.length; e++) {
+          pushEventEntry(beforeStepEvents[e]);
+        }
+        var st = batchSteps[s];
         if (st.turn !== currentTurn) currentTurn = st.turn;
         timeline.push({
           index: idx++,
@@ -75,9 +107,17 @@
           stateSnapshotAfterBatch: null
         });
       }
+
+      var trailingEvents = buckets[stepCount];
+      for (e = 0; e < trailingEvents.length; e++) {
+        pushEventEntry(trailingEvents[e]);
+      }
+
       if ((batchEvents.length > 0 || batchSteps.length > 0) && timeline.length > 0) {
         timeline[timeline.length - 1].stateSnapshotAfterBatch = batch.stateAfter || null;
       }
+
+      batchStartStepCount = batchEndStepCount;
     }
 
     timeline.push({

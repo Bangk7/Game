@@ -107,7 +107,8 @@ window.InteractiveBattleEngine = (function () {
       slot: event.slot,
       heroId: event.heroId,
       stunTurnsBefore: event.stunTurnsBefore,
-      stunTurnsAfter: event.stunTurnsAfter
+      stunTurnsAfter: event.stunTurnsAfter,
+      afterStepCount: event.afterStepCount
     };
   }
 
@@ -335,7 +336,8 @@ window.InteractiveBattleEngine = (function () {
       slot: actor.slot,
       heroId: actor.heroId,
       stunTurnsBefore: stunBefore,
-      stunTurnsAfter: stunAfter
+      stunTurnsAfter: stunAfter,
+      afterStepCount: battle.steps.length
     });
 
     internal.decrementOtherStatuses(actor);
