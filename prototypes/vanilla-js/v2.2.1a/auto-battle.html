@@ -8,9 +8,11 @@
   <meta name="theme-color" content="#0a0e27">
   <title>3Q Đấu Trí — Auto Battle</title>
   <link rel="stylesheet" href="./auto-battle.css">
+  <link rel="stylesheet" href="./squad-setup.css">
 </head>
 <body>
   <div class="app">
+    <section id="setupScreen" class="setup-screen" aria-hidden="true"></section>
     <header class="header">
       <div class="header-title">3Q ĐẤU TRÍ</div>
       <div class="header-turn" id="turnLabel">LƯỢT 1/20</div>
@@ -43,7 +45,10 @@
         <div class="end-reason" id="endReason"></div>
         <div class="end-turns" id="endTurns"></div>
         <div class="end-damage" id="endDamage"></div>
-        <button class="end-replay" id="replayBtn" type="button">ĐẤU LẠI</button>
+        <div class="end-actions">
+          <button class="end-replay" id="replayBtn" type="button">ĐẤU LẠI</button>
+          <button class="end-replay end-change-squad" id="changeSquadBtn" type="button">ĐỔI ĐỘI HÌNH</button>
+        </div>
       </div>
     </div>
   </div>
@@ -52,6 +57,7 @@
   <script src="./engine.js"></script>
   <script src="./interactive-engine.js"></script>
   <script src="./auto-battle-controller.js"></script>
+  <script src="./squad-setup.js"></script>
   <script src="./auto-battle-view.js"></script>
 </body>
 </html>
