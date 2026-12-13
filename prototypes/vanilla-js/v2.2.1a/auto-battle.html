@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0e27">
+  <title>3Q Đấu Trí — Auto Battle</title>
+  <link rel="stylesheet" href="./auto-battle.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-title">3Q ĐẤU TRÍ</div>
+      <div class="header-turn" id="turnLabel">LƯỢT 1/20</div>
+    </header>
+
+    <main class="battlefield" id="battlefield" role="main" aria-label="Battlefield">
+      <!-- 12 units injected by auto-battle-view.js -->
+      <div class="floating-layer" id="floatingLayer" aria-hidden="true"></div>
+    </main>
+
+    <footer class="footer">
+      <button class="log-toggle" id="logToggle" type="button" aria-label="Toggle battle log">📜</button>
+      <div class="controls">
+        <button class="ctrl-btn" id="speedBtn" type="button" aria-label="Toggle speed">x1</button>
+        <button class="ctrl-btn ctrl-skip" id="skipBtn" type="button" aria-label="Skip battle">SKIP</button>
+      </div>
+    </footer>
+
+    <aside class="log-panel" id="logPanel" aria-hidden="true">
+      <div class="log-header">
+        <span>NHẬT KÝ DIỄN BIẾN</span>
+        <button class="log-close" id="logClose" type="button" aria-label="Close log">✕</button>
+      </div>
+      <ul class="log-list" id="logList"></ul>
+    </aside>
+
+    <div class="end-overlay" id="endOverlay" aria-hidden="true">
+      <div class="end-card">
+        <div class="end-title" id="endTitle">KẾT THÚC</div>
+        <div class="end-reason" id="endReason"></div>
+        <div class="end-turns" id="endTurns"></div>
+        <div class="end-damage" id="endDamage"></div>
+        <button class="end-replay" id="replayBtn" type="button">ĐẤU LẠI</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./interactive-engine.js"></script>
+  <script src="./auto-battle-controller.js"></script>
+  <script src="./auto-battle-view.js"></script>
+</body>
+</html>
